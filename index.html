@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B2545">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>كشف حساب العهدة</title>
+  <!-- v1.0.0: عرض فقط — المندوب يختار اسمه ويستعرض كشف عهدته، والتسجيل يدوياً في جوجل شيت -->
+  <style>
+    :root {
+      --navy: #0B2545; --navy2: #13315C; --blue: #1D7AF3;
+      --text: #0B2545; --muted: #3D4E6B;
+      --ok: #16A34A; --ok-soft: rgba(231,247,238,.96);
+      --err: #B91C1C; --err-soft: rgba(253,236,236,.97);
+      --wa: #25D366; --wa-dark: #1EBE5D;
+      --r: 18px; --sh: 0 8px 28px rgba(11,37,69,.22);
+      --icon: 24px;
+      --font: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    button, input, select { font-family: inherit; }
+    html, body {
+      margin: 0; height: 100%; display: grid; place-items: center;
+      overflow: hidden; touch-action: manipulation; overscroll-behavior: none;
+      color: var(--text); font-family: var(--font); background: #0B2545;
+    }
+    .app {
+      width: min(100vw, 56.25dvh); height: min(100dvh, 177.78vw);
+      margin-inline: auto; position: relative; display: flex; flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 85% 8%, rgba(29,122,243,.5), transparent 45%),
+        radial-gradient(circle at 8% 92%, rgba(76,155,255,.3), transparent 50%),
+        linear-gradient(160deg, var(--navy), var(--navy2));
+    }
+    .top {
+      flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      background: rgba(11,37,69,.6); border-bottom: 1px solid rgba(255,255,255,.14); color: #fff;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo { width: 48px; height: 48px; flex: none; border-radius: 12px; background: #fff; object-fit: contain; padding: 4px; }
+    h1 { margin: 0; font-size: 18px; font-weight: 800; white-space: nowrap; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 45%;
+      padding: 7px 12px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px;
+      background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chip svg { width: 16px; height: 16px; flex: none; }
+    .view { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 12px; padding: 14px 16px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; }
+    .centered { justify-content: center; }
+    .card {
+      flex: none; display: flex; flex-direction: column; gap: 12px; padding: 16px;
+      background: rgba(255,255,255,.92); border: 1px solid rgba(255,255,255,.7);
+      border-radius: var(--r); box-shadow: var(--sh);
+    }
+    .card h2 { margin: 0; font-size: 18px; font-weight: 800; text-align: center; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; text-align: center; line-height: 1.7; }
+    .rep-list { display: flex; flex-direction: column; gap: 10px; }
+    .rep-btn {
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 16px;
+      border: 0; border-radius: 14px; background: #fff; color: var(--navy);
+      font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: var(--sh);
+    }
+    .rep-btn svg { width: var(--icon); height: var(--icon); flex: none; }
+    .rep-btn:active { transform: scale(.98); }
+    .balance-card { text-align: center; color: #fff; }
+    .balance-card small { font-size: 14px; font-weight: 700; opacity: .85; }
+    .balance-amount { font-size: 34px; font-weight: 800; line-height: 1.2; direction: ltr; }
+    .balance-card.pos { background: linear-gradient(135deg, #16A34A, #0B7A3B); }
+    .balance-card.neg { background: linear-gradient(135deg, #DC2626, #991B1B); }
+    .balance-card.zero { background: rgba(255,255,255,.92); color: var(--navy); }
+    .balance-label { font-size: 14px; font-weight: 700; }
+    .totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .total { padding: 12px; border-radius: 14px; background: rgba(255,255,255,.92); text-align: center; box-shadow: var(--sh); }
+    .total b { display: block; font-size: 18px; direction: ltr; }
+    .total small { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .total .in { color: var(--ok); } .total .out { color: var(--err); }
+    .section-title { color: #fff; font-size: 15px; font-weight: 800; margin: 4px 2px 0; }
+    .op {
+      flex: none; display: flex; flex-direction: column; gap: 6px; padding: 13px 14px;
+      background: rgba(255,255,255,.92); border-radius: 14px; box-shadow: var(--sh);
+    }
+    .op-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .op-date { font-size: 12px; color: var(--muted); font-weight: 700; direction: ltr; }
+    .op-stmt { font-size: 15px; font-weight: 700; line-height: 1.6; }
+    .op-amounts { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 800; }
+    .op-amounts .in { color: var(--ok); } .op-amounts .out { color: var(--err); }
+    .op-balance { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .op-balance b { color: var(--navy); direction: ltr; display: inline-block; }
+    .empty { color: #EAF2FF; text-align: center; font-size: 14px; line-height: 1.8; padding: 20px 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; padding: 16px; border: 1px solid rgba(255,255,255,.7); border-radius: 14px;
+      background: rgba(255,255,255,.92); color: var(--navy); font-size: 16px; font-weight: 800;
+      text-decoration: none; cursor: pointer;
+    }
+    .btn:active { transform: scale(.98); }
+    .btn.primary { border: 0; background: linear-gradient(135deg, var(--blue), #1560C9); color: #fff; box-shadow: 0 8px 20px rgba(29,122,243,.4); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn svg { width: var(--icon); height: var(--icon); flex: none; }
+    select { width: 100%; padding: 13px 14px; border: 1.5px solid #CBD5E1; border-radius: 12px; background: #fff; color: var(--text); font-size: 15px; outline: none; }
+    .status { min-height: 0; font-size: 14px; line-height: 1.5; text-align: center; color: #EAF2FF; border-radius: 12px; }
+    .status:not(:empty) { padding: 10px 14px; }
+    .status.ok { color: #0B7A3B; background: var(--ok-soft); }
+    .status.error { color: var(--err); background: var(--err-soft); font-weight: 700; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+    .row { display: flex; gap: 10px; }
+    .row .btn { flex: 1; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #EAF2FF; padding: 30px 0; }
+    .loading .spin { width: 44px; height: 44px; border: 4px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+  </style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <img class="logo" width="48" height="48" decoding="async" alt="شعار الشركة"
+           src="https://lh3.googleusercontent.com/d/1a1qcuT4NY3XmZOZpENGWoowTFPTqkg8Q=s160"
+           onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1a1qcuT4NY3XmZOZpENGWoowTFPTqkg8Q&amp;sz=w160'">
+      <h1>كشف حساب العهدة</h1>
+    </div>
+    <button id="btnChangeRep" class="chip" type="button" hidden></button>
+  </header>
+  <section id="viewReps" class="view centered" hidden>
+    <div class="card">
+      <h2>اختر اسمك</h2>
+      <p>اضغط على اسمك لعرض كشف حساب عهدتك. الاسم يبقى محفوظاً على هذا الجهاز وتدخل عليه مباشرة في المرة القادمة.</p>
+      <div id="repList" class="rep-list"></div>
+      <div id="repsStatus" class="status" role="status"></div>
+    </div>
+  </section>
+  <section id="viewStatement" class="view" hidden>
+    <div id="balanceCard" class="card balance-card zero">
+      <small>الرصيد الحالي</small>
+      <div id="balanceAmount" class="balance-amount">—</div>
+      <div id="balanceLabel" class="balance-label"></div>
+    </div>
+    <div class="totals">
+      <div class="total"><b class="in" id="totalIn">—</b><small>إجمالي القبض</small></div>
+      <div class="total"><b class="out" id="totalOut">—</b><small>إجمالي الصرف</small></div>
+    </div>
+    <div class="section-title">العمليات</div>
+    <div id="opsList"></div>
+    <div id="opsEmpty" class="empty" hidden>لا توجد عمليات مسجلة بعد في كشفك.</div>
+    <div class="section-title">إرفاق صورة فاتورة (اختياري)</div>
+    <div class="card">
+      <select id="opSelect" aria-label="اختر العملية"></select>
+      <input id="photoInput" class="visually-hidden" type="file" accept="image/*">
+      <button id="btnChoosePhoto" class="btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>
+        <span id="photoLabel">اختر صورة من الهاتف</span>
+      </button>
+      <button id="btnUploadPhoto" class="btn primary" type="button" disabled>رفع الصورة</button>
+      <div id="uploadStatus" class="status" role="status"></div>
+    </div>
+    <div class="row">
+      <button id="btnRefresh" class="btn" type="button">تحديث الكشف</button>
+      <button id="btnChangeRep2" class="btn" type="button">تغيير المندوب</button>
+    </div>
+    <div id="status" class="status" role="status"></div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var SCRIPT_URL = 'https://script.google.com/macros/s/PASTE_YOUR_EXEC_URL_HERE/exec';
+  var REP_KEY = 'custody_rep_v1';
+  var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+  var $ = function (id) { return document.getElementById(id); };
+  var e = {
+    reps: $('viewReps'), stmt: $('viewStatement'), repList: $('repList'), repsStatus: $('repsStatus'),
+    changeRep: $('btnChangeRep'), changeRep2: $('btnChangeRep2'),
+    balanceCard: $('balanceCard'), balanceAmount: $('balanceAmount'), balanceLabel: $('balanceLabel'),
+    totalIn: $('totalIn'), totalOut: $('totalOut'),
+    opsList: $('opsList'), opsEmpty: $('opsEmpty'),
+    opSelect: $('opSelect'), photo: $('photoInput'), choosePhoto: $('btnChoosePhoto'),
+    photoLabel: $('photoLabel'), upload: $('btnUploadPhoto'), uploadStatus: $('uploadStatus'),
+    refresh: $('btnRefresh'), status: $('status')
+  };
+  var USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  var state = { name: '', statement: null, photoFile: null };
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(n) {
+    return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function run(method) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: method, args: args }),
+      redirect: 'follow'
+    }).then(function (resp) {
+      if (!resp.ok) throw new Error('تعذر الاتصال بالخادم (' + resp.status + ')');
+      return resp.json();
+    }).then(function (data) {
+      if (data && data.ok) return data.result;
+      throw new Error((data && data.message) || 'تعذر الاتصال بالخادم');
+    });
+  }
+  function setStatus(m, t) { e.status.textContent = m || ''; e.status.className = 'status' + (t ? ' ' + t : ''); }
+  function setRepsStatus(m, t) { e.repsStatus.textContent = m || ''; e.repsStatus.className = 'status' + (t ? ' ' + t : ''); }
+  function setUploadStatus(m, t) { e.uploadStatus.textContent = m || ''; e.uploadStatus.className = 'status' + (t ? ' ' + t : ''); }
+  function view(v) {
+    e.reps.hidden = v !== 'reps';
+    e.stmt.hidden = v !== 'statement';
+    e.changeRep.hidden = v !== 'statement';
+  }
+  function storeRep(n) { try { localStorage.setItem(REP_KEY, n); } catch (x) {} }
+  function readRep() { try { return (localStorage.getItem(REP_KEY) || '').trim(); } catch (x) { return ''; } }
+  function clearRep() { try { localStorage.removeItem(REP_KEY); } catch (x) {} }
+  function showReps() {
+    state.name = ''; state.statement = null;
+    view('reps');
+    e.repList.innerHTML = '<div class="loading"><div class="spin"></div><div>جاري تحميل قائمة المناديب...</div></div>';
+    setRepsStatus('');
+    run('getReps').then(function (reps) {
+      e.repList.innerHTML = '';
+      if (!reps || !reps.length) {
+        setRepsStatus('لا توجد أسماء مناديب مسجلة بعد في ورقة «المناديب»', 'error');
+        return;
+      }
+      reps.forEach(function (name) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'rep-btn';
+        b.innerHTML = USER_ICON + '<span>' + esc(name) + '</span>';
+        b.onclick = function () { selectRep(name); };
+        e.repList.appendChild(b);
+      });
+    }).catch(function (err) {
+      e.repList.innerHTML = '';
+      setRepsStatus(err.message || 'تعذر تحميل قائمة المناديب', 'error');
+    });
+  }
+  function selectRep(name) {
+    state.name = name;
+    storeRep(name);
+    loadStatement();
+  }
+  function loadStatement() {
+    view('statement');
+    e.changeRep.innerHTML = USER_ICON + '<span></span>';
+    e.changeRep.lastChild.textContent = state.name;
+    setStatus('جاري تحميل الكشف...', '');
+    e.opsList.innerHTML = '<div class="loading"><div class="spin"></div></div>';
+    e.opsEmpty.hidden = true;
+    run('getStatement', state.name).then(function (s) {
+      state.statement = s;
+      renderStatement(s);
+      setStatus('');
+    }).catch(function (err) {
+      setStatus('');
+      clearRep();
+      showReps();
+      setRepsStatus(err.message || 'تعذر تحميل الكشف', 'error');
+    });
+  }
+  function renderStatement(s) {
+    var bal = Number(s.balance || 0);
+    e.balanceAmount.textContent = fmt(bal) + ' ر.س';
+    e.balanceCard.className = 'card balance-card ' + (bal > 0 ? 'pos' : bal < 0 ? 'neg' : 'zero');
+    e.balanceLabel.textContent = bal > 0 ? 'مبلغ مع المندوب — مستحق عليه للشركة'
+      : bal < 0 ? 'مبلغ للمندوب — مستحق له عند الشركة' : 'الرصيد متساوٍ — لا شيء مستحق';
+    e.totalIn.textContent = fmt(s.totalIn) + ' ر.س';
+    e.totalOut.textContent = fmt(s.totalOut) + ' ر.س';
+    e.opsList.innerHTML = '';
+    e.opsEmpty.hidden = !!(s.rows && s.rows.length);
+    var rows = (s.rows || []).slice().reverse();
+    rows.forEach(function (r) {
+      var d = document.createElement('div');
+      d.className = 'op';
+      d.innerHTML =
+        '<div class="op-top"><span class="op-stmt">' + esc(r.statement || '—') + '</span>' +
+        '<span class="op-date">' + esc(r.date || '') + '</span></div>' +
+        '<div class="op-amounts">' +
+        (r.inAmount ? '<span class="in">قبض: +' + fmt(r.inAmount) + '</span>' : '<span></span>') +
+        (r.outAmount ? '<span class="out">صرف: −' + fmt(r.outAmount) + '</span>' : '<span></span>') +
+        '</div>' +
+        '<div class="op-balance">الرصيد بعد العملية: <b>' + fmt(r.balance) + ' ر.س</b></div>';
+      e.opsList.appendChild(d);
+    });
+    e.opSelect.innerHTML = '';
+    if (!rows.length) {
+      var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'لا توجد عمليات بعد';
+      e.opSelect.appendChild(o0);
+    } else {
+      rows.forEach(function (r) {
+        var o = document.createElement('option');
+        o.value = String(r.index);
+        o.textContent = (r.date || '') + ' — ' + (r.statement || 'عملية');
+        e.opSelect.appendChild(o);
+      });
+    }
+    state.photoFile = null;
+    e.photo.value = '';
+    e.photoLabel.textContent = 'اختر صورة من الهاتف';
+    e.upload.disabled = true;
+    setUploadStatus('');
+  }
+  function changeRep() {
+    clearRep();
+    showReps();
+  }
+  function readFileAsBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var dataUrl = String(reader.result || '');
+        resolve(dataUrl.split(',')[1] || '');
+      };
+      reader.onerror = function () { reject(new Error('تعذر قراءة الصورة')); };
+      reader.readAsDataURL(file);
+    });
+  }
+  function uploadPhoto() {
+    var file = state.photoFile;
+    if (!file || !state.statement) return;
+    var idx = Number(e.opSelect.value);
+    var row = null;
+    (state.statement.rows || []).forEach(function (r) { if (r.index === idx) row = r; });
+    if (!row) { setUploadStatus('اختر العملية الخاصة بالفاتورة أولاً', 'error'); return; }
+    if (file.size > MAX_PHOTO_BYTES) { setUploadStatus('حجم الصورة أكبر من 5MB — اختر صورة أصغر', 'error'); return; }
+    e.upload.disabled = true;
+    setUploadStatus('جاري رفع الصورة...', '');
+    readFileAsBase64(file).then(function (b64) {
+      return run('uploadInvoice', {
+        name: state.name,
+        opDate: row.date, opStatement: row.statement,
+        fileName: file.name, mimeType: file.type || 'image/jpeg', base64: b64
+      });
+    }).then(function (res) {
+      setUploadStatus('تم رفع الصورة وحفظها في درايف', 'ok');
+      state.photoFile = null; e.photo.value = '';
+      e.photoLabel.textContent = 'اختر صورة من الهاتف';
+      e.upload.disabled = true;
+    }).catch(function (err) {
+      setUploadStatus(err.message || 'تعذر رفع الصورة', 'error');
+      e.upload.disabled = false;
+    });
+  }
+  function init() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+    if (SCRIPT_URL.indexOf('https://script.google.com/macros/s/AKfycbwFOWBrRuJUfdIU_cKHOSiZp_RRD7NWEL5u53cGELZqZPLUelkJ5F4KjPb8iPyKFJj4SA/exec') !== -1) {
+      setRepsStatus('لم يتم ضبط رابط السيرفر بعد — ضع رابط /exec في SCRIPT_URL داخل index.html', 'error');
+    }
+    e.changeRep.onclick = changeRep;
+    e.changeRep2.onclick = changeRep;
+    e.refresh.onclick = function () { if (state.name) loadStatement(); };
+    e.choosePhoto.onclick = function () { e.photo.click(); };
+    e.photo.onchange = function () {
+      var f = e.photo.files && e.photo.files[0];
+      if (!f) return;
+      state.photoFile = f;
+      e.photoLabel.textContent = f.name;
+      e.upload.disabled = false;
+      setUploadStatus('');
+    };
+    e.upload.onclick = uploadPhoto;
+    var saved = readRep();
+    if (saved) { state.name = saved; loadStatement(); }
+    else showReps();
+  }
+  init();
+})();
+</script>
+</body>
+</html>

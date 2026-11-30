@@ -262,9 +262,15 @@
       setStatus('');
     }).catch(function (err) {
       setStatus('');
-      clearRep();
-      showReps();
-      setRepsStatus(err.message || 'تعذر تحميل الكشف', 'error');
+      var msg = err.message || 'تعذر تحميل الكشف';
+      if (msg.indexOf('غير مسجل') !== -1 || msg.indexOf('اكتب اسم') !== -1) {
+        clearRep();
+        showReps();
+        setRepsStatus(msg, 'error');
+      } else {
+        // خطأ شبكة مؤقت: الاسم يبقى محفوظاً، واضغط «تحديث الكشف» لإعادة المحاولة
+        setStatus(msg + ' — اضغط «تحديث الكشف» لإعادة المحاولة', 'error');
+      }
     });
   }
   function renderStatement(s) {
@@ -350,7 +356,14 @@
   }
   function init() {
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        if (reg && reg.update) reg.update();
+      }).catch(function () {});
+      // عند تفعيل نسخة جديدة من التطبيق، أعد تحميل الصفحة مرة واحدة لعرضها فوراً
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!reloaded) { reloaded = true; window.location.reload(); }
+      });
     }
     if (SCRIPT_URL.indexOf('PASTE_YOUR_EXEC_URL_HERE') !== -1) {
       setRepsStatus('لم يتم ضبط رابط السيرفر بعد — ضع رابط /exec في SCRIPT_URL داخل index.html', 'error');

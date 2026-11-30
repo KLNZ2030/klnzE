@@ -1,5 +1,5 @@
 /* Service Worker لتطبيق كشف العهدة - يخزّن واجهة التطبيق فقط، ولا يخزّن أبداً طلبات السيرفر */
-const CACHE = 'custody-pwa-v2';
+const CACHE = 'custody-pwa-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (event) {
   event.waitUntil(

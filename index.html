@@ -72,9 +72,9 @@
     }
     .rep-btn svg { width: var(--icon); height: var(--icon); flex: none; }
     .rep-btn:active { transform: scale(.98); }
-    .balance-card { text-align: center; color: #fff; }
-    .balance-card small { font-size: 14px; font-weight: 700; opacity: .85; }
-    .balance-amount { font-size: 34px; font-weight: 800; line-height: 1.2; direction: ltr; }
+    .balance-card { text-align: center; color: #fff; padding: 10px 14px; gap: 2px; }
+    .balance-card small { font-size: 13px; font-weight: 700; opacity: .85; }
+    .balance-amount { font-size: 24px; font-weight: 800; line-height: 1.2; direction: ltr; }
     .balance-card.pos { background: linear-gradient(135deg, #16A34A, #0B7A3B); }
     .balance-card.neg { background: linear-gradient(135deg, #DC2626, #991B1B); }
     .balance-card.zero { background: rgba(255,255,255,.92); color: var(--navy); }
@@ -86,16 +86,20 @@
     .total .in { color: var(--ok); } .total .out { color: var(--err); }
     .section-title { color: #fff; font-size: 15px; font-weight: 800; margin: 4px 2px 0; }
     .op {
-      flex: none; display: flex; flex-direction: column; gap: 6px; padding: 13px 14px;
+      flex: none; display: flex; flex-direction: column; overflow: hidden;
       background: rgba(255,255,255,.92); border-radius: 14px; box-shadow: var(--sh);
     }
-    .op-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-    .op-date { font-size: 12px; color: var(--muted); font-weight: 700; direction: ltr; }
+    .op-row1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 14px 7px; border-bottom: 1px solid #E2E8F0; }
+    .op-date { font-size: 12px; font-weight: 400; color: var(--muted); direction: ltr; }
+    .op-type { font-size: 12px; font-weight: 800; padding: 3px 12px; border-radius: 999px; }
+    .op-type.in { color: var(--ok); background: var(--ok-soft); }
+    .op-type.out { color: var(--err); background: var(--err-soft); }
+    .op-row2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #E2E8F0; }
     .op-stmt { font-size: 15px; font-weight: 700; line-height: 1.6; }
-    .op-amounts { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 800; }
-    .op-amounts .in { color: var(--ok); } .op-amounts .out { color: var(--err); }
-    .op-balance { font-size: 13px; color: var(--muted); font-weight: 700; }
-    .op-balance b { color: var(--navy); direction: ltr; display: inline-block; }
+    .op-amount { font-size: 16px; font-weight: 800; direction: ltr; white-space: nowrap; }
+    .op-amount.in { color: var(--ok); } .op-amount.out { color: var(--err); }
+    .op-row3 { padding: 7px 14px 9px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .op-row3 b { color: var(--navy); direction: ltr; display: inline-block; }
     .empty { color: #EAF2FF; text-align: center; font-size: 14px; line-height: 1.8; padding: 20px 10px; }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -108,6 +112,8 @@
     .btn:disabled { opacity: .55; cursor: not-allowed; }
     .btn svg { width: var(--icon); height: var(--icon); flex: none; }
     select { width: 100%; padding: 13px 14px; border: 1.5px solid #CBD5E1; border-radius: 12px; background: #fff; color: var(--text); font-size: 15px; outline: none; }
+    .name-input { width: 100%; padding: 16px 14px; border: 1.5px solid #CBD5E1; border-radius: 12px; background: #fff; color: var(--text); font-size: 17px; font-weight: 700; text-align: center; outline: none; }
+    .name-input:focus { border-color: var(--blue); }
     .status { min-height: 0; font-size: 14px; line-height: 1.5; text-align: center; color: #EAF2FF; border-radius: 12px; }
     .status:not(:empty) { padding: 10px 14px; }
     .status.ok { color: #0B7A3B; background: var(--ok-soft); }
@@ -133,9 +139,10 @@
   </header>
   <section id="viewReps" class="view centered" hidden>
     <div class="card">
-      <h2>اختر اسمك</h2>
-      <p>اضغط على اسمك لعرض كشف حساب عهدتك. الاسم يبقى محفوظاً على هذا الجهاز وتدخل عليه مباشرة في المرة القادمة.</p>
-      <div id="repList" class="rep-list"></div>
+      <h2>اكتب اسمك</h2>
+      <p>اكتب اسمك كما سجله لك المسؤول بالظبط، واضغط دخول لعرض كشف حساب عهدتك. اسمك يبقى محفوظاً على هذا الجهاز وتدخل عليه مباشرة في المرة القادمة.</p>
+      <input id="repNameInput" class="name-input" type="text" placeholder="اسم المندوب" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="btnEnter" class="btn primary" type="button">دخول</button>
       <div id="repsStatus" class="status" role="status"></div>
     </div>
   </section>
@@ -145,13 +152,14 @@
       <div id="balanceAmount" class="balance-amount">—</div>
       <div id="balanceLabel" class="balance-label"></div>
     </div>
+    <div class="section-title">العمليات</div>
+    <div id="opsList"></div>
+    <div id="opsEmpty" class="empty" hidden>لا توجد عمليات مسجلة بعد في كشفك.</div>
+    <div class="section-title">الإجمالي</div>
     <div class="totals">
       <div class="total"><b class="in" id="totalIn">—</b><small>إجمالي القبض</small></div>
       <div class="total"><b class="out" id="totalOut">—</b><small>إجمالي الصرف</small></div>
     </div>
-    <div class="section-title">العمليات</div>
-    <div id="opsList"></div>
-    <div id="opsEmpty" class="empty" hidden>لا توجد عمليات مسجلة بعد في كشفك.</div>
     <div class="section-title">إرفاق صورة فاتورة (اختياري)</div>
     <div class="card">
       <select id="opSelect" aria-label="اختر العملية"></select>
@@ -178,7 +186,8 @@
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
   var $ = function (id) { return document.getElementById(id); };
   var e = {
-    reps: $('viewReps'), stmt: $('viewStatement'), repList: $('repList'), repsStatus: $('repsStatus'),
+    reps: $('viewReps'), stmt: $('viewStatement'), repsStatus: $('repsStatus'),
+    repNameInput: $('repNameInput'), btnEnter: $('btnEnter'),
     changeRep: $('btnChangeRep'), changeRep2: $('btnChangeRep2'),
     balanceCard: $('balanceCard'), balanceAmount: $('balanceAmount'), balanceLabel: $('balanceLabel'),
     totalIn: $('totalIn'), totalOut: $('totalOut'),
@@ -226,25 +235,14 @@
   function showReps() {
     state.name = ''; state.statement = null;
     view('reps');
-    e.repList.innerHTML = '<div class="loading"><div class="spin"></div><div>جاري تحميل قائمة المناديب...</div></div>';
+    e.repNameInput.value = '';
+    setTimeout(function () { e.repNameInput.focus(); }, 100);
+  }
+  function enterByName() {
+    var name = (e.repNameInput.value || '').trim();
+    if (!name) { setRepsStatus('اكتب اسمك أولاً', 'error'); return; }
     setRepsStatus('');
-    run('getReps').then(function (reps) {
-      e.repList.innerHTML = '';
-      if (!reps || !reps.length) {
-        setRepsStatus('لا توجد أسماء مناديب مسجلة بعد في ورقة «المناديب»', 'error');
-        return;
-      }
-      reps.forEach(function (name) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'rep-btn';
-        b.innerHTML = USER_ICON + '<span>' + esc(name) + '</span>';
-        b.onclick = function () { selectRep(name); };
-        e.repList.appendChild(b);
-      });
-    }).catch(function (err) {
-      e.repList.innerHTML = '';
-      setRepsStatus(err.message || 'تعذر تحميل قائمة المناديب', 'error');
-    });
+    selectRep(name);
   }
   function selectRep(name) {
     state.name = name;
@@ -273,8 +271,7 @@
     var bal = Number(s.balance || 0);
     e.balanceAmount.textContent = fmt(bal) + ' ر.س';
     e.balanceCard.className = 'card balance-card ' + (bal > 0 ? 'pos' : bal < 0 ? 'neg' : 'zero');
-    e.balanceLabel.textContent = bal > 0 ? 'مبلغ مع المندوب — مستحق عليه للشركة'
-      : bal < 0 ? 'مبلغ للمندوب — مستحق له عند الشركة' : 'الرصيد متساوٍ — لا شيء مستحق';
+    e.balanceLabel.textContent = '';
     e.totalIn.textContent = fmt(s.totalIn) + ' ر.س';
     e.totalOut.textContent = fmt(s.totalOut) + ' ر.س';
     e.opsList.innerHTML = '';
@@ -283,14 +280,13 @@
     rows.forEach(function (r) {
       var d = document.createElement('div');
       d.className = 'op';
+      var isIn = r.inAmount > 0 || r.outAmount === 0;
       d.innerHTML =
-        '<div class="op-top"><span class="op-stmt">' + esc(r.statement || '—') + '</span>' +
-        '<span class="op-date">' + esc(r.date || '') + '</span></div>' +
-        '<div class="op-amounts">' +
-        (r.inAmount ? '<span class="in">قبض: +' + fmt(r.inAmount) + '</span>' : '<span></span>') +
-        (r.outAmount ? '<span class="out">صرف: −' + fmt(r.outAmount) + '</span>' : '<span></span>') +
-        '</div>' +
-        '<div class="op-balance">الرصيد بعد العملية: <b>' + fmt(r.balance) + ' ر.س</b></div>';
+        '<div class="op-row1"><span class="op-date">' + esc(r.date || '') + '</span>' +
+        '<span class="op-type ' + (isIn ? 'in' : 'out') + '">' + (isIn ? 'قبض' : 'صرف') + '</span></div>' +
+        '<div class="op-row2"><span class="op-stmt">' + esc(r.statement || '—') + '</span>' +
+        '<span class="op-amount ' + (isIn ? 'in' : 'out') + '">' + (isIn ? '+' : '−') + fmt(isIn ? r.inAmount : r.outAmount) + '</span></div>' +
+        '<div class="op-row3">الرصيد بعد العملية: <b>' + fmt(r.balance) + ' ر.س</b></div>';
       e.opsList.appendChild(d);
     });
     e.opSelect.innerHTML = '';
@@ -359,6 +355,8 @@
     if (SCRIPT_URL.indexOf('PASTE_YOUR_EXEC_URL_HERE') !== -1) {
       setRepsStatus('لم يتم ضبط رابط السيرفر بعد — ضع رابط /exec في SCRIPT_URL داخل index.html', 'error');
     }
+    e.btnEnter.onclick = enterByName;
+    e.repNameInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enterByName(); } });
     e.changeRep.onclick = changeRep;
     e.changeRep2.onclick = changeRep;
     e.refresh.onclick = function () { if (state.name) loadStatement(); };

@@ -356,7 +356,7 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     }
-    if (SCRIPT_URL.indexOf('https://script.google.com/macros/s/AKfycbwFOWBrRuJUfdIU_cKHOSiZp_RRD7NWEL5u53cGELZqZPLUelkJ5F4KjPb8iPyKFJj4SA/exec') !== -1) {
+    if (SCRIPT_URL.indexOf('PASTE_YOUR_EXEC_URL_HERE') !== -1) {
       setRepsStatus('لم يتم ضبط رابط السيرفر بعد — ضع رابط /exec في SCRIPT_URL داخل index.html', 'error');
     }
     e.changeRep.onclick = changeRep;

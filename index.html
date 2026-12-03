@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>كشف حساب العهدة</title>
-  <!-- v1.0.0: عرض فقط — المندوب يختار اسمه ويستعرض كشف عهدته، والتسجيل يدوياً في جوجل شيت -->
+  <!-- v1.1.0: المندوب يكتب اسمه ويستعرض كشفه — وحساب الإدارة mo7amed يستعرض كل الشيتات ويسجّل قبض/صرف -->
   <style>
     :root {
       --navy: #0B2545; --navy2: #13315C; --blue: #1D7AF3;
@@ -118,6 +118,16 @@
     .status:not(:empty) { padding: 10px 14px; }
     .status.ok { color: #0B7A3B; background: var(--ok-soft); }
     .status.error { color: var(--err); background: var(--err-soft); font-weight: 700; }
+    .fld { width: 100%; padding: 13px 14px; border: 1.5px solid #CBD5E1; border-radius: 12px; background: #fff; color: var(--text); font-size: 16px; outline: none; }
+    .fld:focus { border-color: var(--blue); }
+    .seg { display: flex; gap: 8px; }
+    .seg button { flex: 1; padding: 13px; border: 2px solid #CBD5E1; border-radius: 12px; background: #fff; color: var(--muted); font-size: 16px; font-weight: 800; cursor: pointer; }
+    .seg button.in.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .seg button.out.on { background: var(--err); border-color: var(--err); color: #fff; }
+    .linkbtn { align-self: center; padding: 8px 12px; border: 0; background: none; color: var(--blue); font-size: 14px; font-weight: 800; cursor: pointer; }
+    .admin-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 800; }
+    .rep-btn small { margin-inline-start: auto; color: var(--err); font-size: 12px; font-weight: 700; }
+    .block { flex: none; display: flex; flex-direction: column; gap: 12px; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
     .row { display: flex; gap: 10px; }
     .row .btn { flex: 1; }
@@ -144,6 +154,26 @@
       <input id="repNameInput" class="name-input" type="text" placeholder="اسم المندوب" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button id="btnEnter" class="btn primary" type="button">دخول</button>
       <div id="repsStatus" class="status" role="status"></div>
+      <button id="btnAdminLogin" class="linkbtn" type="button">دخول الإدارة</button>
+    </div>
+  </section>
+  <section id="viewLogin" class="view centered" hidden>
+    <div class="card">
+      <h2>دخول الإدارة</h2>
+      <input id="admUser" class="fld" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="اسم المستخدم" value="mo7amed">
+      <input id="admPass" class="fld" type="password" autocomplete="current-password" placeholder="كلمة السر">
+      <button id="btnLogin" class="btn primary" type="button">دخول</button>
+      <button id="btnLoginBack" class="btn" type="button">رجوع</button>
+      <div id="loginStatus" class="status" role="status"></div>
+    </div>
+  </section>
+  <section id="viewAdminReps" class="view centered" hidden>
+    <div class="card">
+      <h2>مرحباً mo7amed <span class="admin-badge">إدارة</span></h2>
+      <p>اختر المندوب لعرض شيته وتسجيل قبض أو صرف في حسابه.</p>
+      <div id="repList" class="rep-list"></div>
+      <div id="adminRepsStatus" class="status" role="status"></div>
+      <button id="btnAdminLogout" class="linkbtn" type="button">تسجيل خروج الإدارة</button>
     </div>
   </section>
   <section id="viewStatement" class="view" hidden>
@@ -151,6 +181,20 @@
       <small>الرصيد الحالي</small>
       <div id="balanceAmount" class="balance-amount">—</div>
       <div id="balanceLabel" class="balance-label"></div>
+    </div>
+    <div id="adminBlock" class="block" hidden>
+      <div class="section-title">تسجيل عملية في حساب المندوب <span class="admin-badge">إدارة</span></div>
+      <div class="card">
+        <div class="seg">
+          <button id="segIn" class="in on" type="button">قبض</button>
+          <button id="segOut" class="out" type="button">صرف</button>
+        </div>
+        <input id="admAmount" class="fld" type="number" inputmode="decimal" step="0.01" min="0" placeholder="المبلغ">
+        <input id="admStmt" class="fld" type="text" maxlength="200" placeholder="البيان (اختياري)">
+        <input id="admDate" class="fld" type="date" aria-label="تاريخ العملية">
+        <button id="btnSaveEntry" class="btn primary" type="button">حفظ العملية في الشيت</button>
+        <div id="entryStatus" class="status" role="status"></div>
+      </div>
     </div>
     <div class="section-title">العمليات</div>
     <div id="opsList"></div>
@@ -160,6 +204,7 @@
       <div class="total"><b class="in" id="totalIn">—</b><small>إجمالي القبض</small></div>
       <div class="total"><b class="out" id="totalOut">—</b><small>إجمالي الصرف</small></div>
     </div>
+    <div id="photoBlock" class="block">
     <div class="section-title">إرفاق صورة فاتورة (اختياري)</div>
     <div class="card">
       <select id="opSelect" aria-label="اختر العملية"></select>
@@ -170,6 +215,7 @@
       </button>
       <button id="btnUploadPhoto" class="btn primary" type="button" disabled>رفع الصورة</button>
       <div id="uploadStatus" class="status" role="status"></div>
+    </div>
     </div>
     <div class="row">
       <button id="btnRefresh" class="btn" type="button">تحديث الكشف</button>
@@ -183,6 +229,7 @@
   'use strict';
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwFOWBrRuJUfdIU_cKHOSiZp_RRD7NWEL5u53cGELZqZPLUelkJ5F4KjPb8iPyKFJj4SA/exec';
   var REP_KEY = 'custody_rep_v1';
+  var ADM_KEY = 'custody_admin_v1';
   var MAX_PHOTO_BYTES = 5 * 1024 * 1024;
   var $ = function (id) { return document.getElementById(id); };
   var e = {
@@ -194,10 +241,17 @@
     opsList: $('opsList'), opsEmpty: $('opsEmpty'),
     opSelect: $('opSelect'), photo: $('photoInput'), choosePhoto: $('btnChoosePhoto'),
     photoLabel: $('photoLabel'), upload: $('btnUploadPhoto'), uploadStatus: $('uploadStatus'),
-    refresh: $('btnRefresh'), status: $('status')
+    refresh: $('btnRefresh'), status: $('status'),
+    repList: $('repList'), adminReps: $('viewAdminReps'), adminRepsStatus: $('adminRepsStatus'),
+    adminLoginBtn: $('btnAdminLogin'), adminLogoutBtn: $('btnAdminLogout'),
+    login: $('viewLogin'), admUser: $('admUser'), admPass: $('admPass'),
+    btnLogin: $('btnLogin'), btnLoginBack: $('btnLoginBack'), loginStatus: $('loginStatus'),
+    adminBlock: $('adminBlock'), photoBlock: $('photoBlock'),
+    segIn: $('segIn'), segOut: $('segOut'), admAmount: $('admAmount'), admStmt: $('admStmt'),
+    admDate: $('admDate'), saveEntry: $('btnSaveEntry'), entryStatus: $('entryStatus')
   };
   var USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-  var state = { name: '', statement: null, photoFile: null };
+  var state = { name: '', statement: null, photoFile: null, admin: '', entryType: 'in', reqId: '' };
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -224,8 +278,34 @@
   function setStatus(m, t) { e.status.textContent = m || ''; e.status.className = 'status' + (t ? ' ' + t : ''); }
   function setRepsStatus(m, t) { e.repsStatus.textContent = m || ''; e.repsStatus.className = 'status' + (t ? ' ' + t : ''); }
   function setUploadStatus(m, t) { e.uploadStatus.textContent = m || ''; e.uploadStatus.className = 'status' + (t ? ' ' + t : ''); }
+  function setAdminRepsStatus(m, t) { e.adminRepsStatus.textContent = m || ''; e.adminRepsStatus.className = 'status' + (t ? ' ' + t : ''); }
+  function setLoginStatus(m, t) { e.loginStatus.textContent = m || ''; e.loginStatus.className = 'status' + (t ? ' ' + t : ''); }
+  function setEntryStatus(m, t) { e.entryStatus.textContent = m || ''; e.entryStatus.className = 'status' + (t ? ' ' + t : ''); }
+  function storeAdmin(t) { try { localStorage.setItem(ADM_KEY, t); } catch (x) {} }
+  function readAdmin() { try { return (localStorage.getItem(ADM_KEY) || '').trim(); } catch (x) { return ''; } }
+  function clearAdmin() { try { localStorage.removeItem(ADM_KEY); } catch (x) {} }
+  function todayStr() {
+    var d = new Date(), m = String(d.getMonth() + 1), day = String(d.getDate());
+    return d.getFullYear() + '-' + (m.length < 2 ? '0' + m : m) + '-' + (day.length < 2 ? '0' + day : day);
+  }
+  function newReqId() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  function adminLocalLogout() { state.admin = ''; clearAdmin(); state.name = ''; state.statement = null; }
+  // استدعاء إجراء إداري مع رمز الجلسة؛ لو انتهت الجلسة نرجع لشاشة الدخول
+  function adminRun(method) {
+    var args = [method, state.admin].concat(Array.prototype.slice.call(arguments, 1));
+    return run.apply(null, args).catch(function (err) {
+      if (err && err.message === 'SESSION_EXPIRED') {
+        adminLocalLogout();
+        showLogin('انتهت جلسة الإدارة — سجّل الدخول من جديد');
+        err.handled = true;
+      }
+      throw err;
+    });
+  }
   function view(v) {
     e.reps.hidden = v !== 'reps';
+    e.login.hidden = v !== 'login';
+    e.adminReps.hidden = v !== 'adminReps';
     e.stmt.hidden = v !== 'statement';
     e.changeRep.hidden = v !== 'statement';
   }
@@ -244,9 +324,91 @@
     setRepsStatus('');
     selectRep(name);
   }
+  function showLogin(msg) {
+    view('login');
+    e.admPass.value = '';
+    setLoginStatus(msg || '', msg ? 'error' : '');
+  }
+  function doLogin() {
+    var u = e.admUser.value.trim(), p = e.admPass.value;
+    if (!u || !p) { setLoginStatus('اكتب اسم المستخدم وكلمة السر', 'error'); return; }
+    e.btnLogin.disabled = true;
+    setLoginStatus('جاري الدخول...', '');
+    run('adminLogin', { username: u, password: p }).then(function (r) {
+      state.admin = r.token; storeAdmin(r.token);
+      e.admPass.value = '';
+      e.btnLogin.disabled = false;
+      setLoginStatus('');
+      showAdminReps();
+    }).catch(function (err) {
+      e.btnLogin.disabled = false;
+      setLoginStatus(err.message || 'تعذر تسجيل الدخول', 'error');
+    });
+  }
+  function adminLogout() {
+    var t = state.admin;
+    adminLocalLogout();
+    if (t) run('adminLogout', t).catch(function () {});
+    clearRep();
+    showReps();
+  }
+  function showAdminReps(msg) {
+    state.name = ''; state.statement = null;
+    view('adminReps');
+    e.repList.innerHTML = '<div class="loading"><div class="spin"></div><div>جاري تحميل المناديب...</div></div>';
+    setAdminRepsStatus(msg || '', msg ? 'error' : '');
+    adminRun('adminGetReps').then(function (reps) {
+      e.repList.innerHTML = '';
+      if (!reps || !reps.length) {
+        setAdminRepsStatus('لا توجد أسماء مناديب مسجلة في ورقة «المناديب»', 'error');
+        return;
+      }
+      reps.forEach(function (r) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'rep-btn';
+        b.innerHTML = USER_ICON + '<span>' + esc(r.name) + '</span>' + (r.active ? '' : '<small>موقوف</small>');
+        b.onclick = function () { selectRep(r.name); };
+        e.repList.appendChild(b);
+      });
+    }).catch(function (err) {
+      if (err && err.handled) return;
+      e.repList.innerHTML = '';
+      setAdminRepsStatus(err.message || 'تعذر تحميل قائمة المناديب', 'error');
+    });
+  }
+  function setEntryType(t) {
+    state.entryType = t;
+    e.segIn.className = 'in' + (t === 'in' ? ' on' : '');
+    e.segOut.className = 'out' + (t === 'out' ? ' on' : '');
+  }
+  function saveEntry() {
+    if (!state.admin || !state.name) return;
+    var amount = parseFloat(String(e.admAmount.value).replace(',', '.'));
+    if (!isFinite(amount) || amount <= 0) { setEntryStatus('اكتب مبلغاً صحيحاً أكبر من صفر', 'error'); return; }
+    var typeLabel = state.entryType === 'in' ? 'قبض' : 'صرف';
+    if (!window.confirm('تسجيل ' + typeLabel + ' بمبلغ ' + fmt(amount) + ' ر.س في حساب ' + state.name + '؟')) return;
+    if (!state.reqId) state.reqId = newReqId();
+    e.saveEntry.disabled = true;
+    setEntryStatus('جاري الحفظ في الشيت...', '');
+    adminRun('adminAddEntry', {
+      name: state.name, type: state.entryType, amount: amount,
+      statement: e.admStmt.value, date: e.admDate.value || todayStr(), requestId: state.reqId
+    }).then(function (s) {
+      state.reqId = '';
+      state.statement = s;
+      renderStatement(s);
+      e.admAmount.value = ''; e.admStmt.value = ''; e.admDate.value = todayStr();
+      e.saveEntry.disabled = false;
+      setEntryStatus('تم تسجيل ' + typeLabel + ' في شيت «' + state.name + '» — الرصيد الآن ' + fmt(s.balance) + ' ر.س', 'ok');
+    }).catch(function (err) {
+      e.saveEntry.disabled = false;
+      if (err && err.handled) return;
+      setEntryStatus(err.message || 'تعذر حفظ العملية', 'error');
+    });
+  }
   function selectRep(name) {
     state.name = name;
-    storeRep(name);
+    if (!state.admin) storeRep(name);
     loadStatement();
   }
   function loadStatement() {
@@ -256,13 +418,18 @@
     setStatus('جاري تحميل الكشف...', '');
     e.opsList.innerHTML = '<div class="loading"><div class="spin"></div></div>';
     e.opsEmpty.hidden = true;
-    run('getStatement', state.name).then(function (s) {
+    var isAdmin = !!state.admin;
+    if (isAdmin) { state.reqId = ''; setEntryStatus(''); e.admDate.value = todayStr(); setEntryType('in'); }
+    var req = isAdmin ? adminRun('adminGetStatement', state.name) : run('getStatement', state.name);
+    req.then(function (s) {
       state.statement = s;
       renderStatement(s);
       setStatus('');
     }).catch(function (err) {
+      if (err && err.handled) return;
       setStatus('');
       var msg = err.message || 'تعذر تحميل الكشف';
+      if (isAdmin) { showAdminReps(msg); return; }
       if (msg.indexOf('غير مسجل') !== -1 || msg.indexOf('اكتب اسم') !== -1) {
         clearRep();
         showReps();
@@ -274,6 +441,8 @@
     });
   }
   function renderStatement(s) {
+    e.adminBlock.hidden = !state.admin;
+    e.photoBlock.hidden = !!state.admin;
     var bal = Number(s.balance || 0);
     e.balanceAmount.textContent = fmt(bal) + ' ر.س';
     e.balanceCard.className = 'card balance-card ' + (bal > 0 ? 'pos' : bal < 0 ? 'neg' : 'zero');
@@ -314,6 +483,7 @@
     setUploadStatus('');
   }
   function changeRep() {
+    if (state.admin) { showAdminReps(); return; }
     clearRep();
     showReps();
   }
@@ -383,6 +553,17 @@
       setUploadStatus('');
     };
     e.upload.onclick = uploadPhoto;
+    e.adminLoginBtn.onclick = function () { showLogin(''); };
+    e.adminLogoutBtn.onclick = adminLogout;
+    e.btnLogin.onclick = doLogin;
+    e.btnLoginBack.onclick = showReps;
+    e.admPass.onkeydown = function (ev) { if (ev.key === 'Enter') doLogin(); };
+    e.segIn.onclick = function () { setEntryType('in'); };
+    e.segOut.onclick = function () { setEntryType('out'); };
+    e.saveEntry.onclick = saveEntry;
+    e.admDate.value = todayStr();
+    state.admin = readAdmin();
+    if (state.admin) { showAdminReps(); return; }
     var saved = readRep();
     if (saved) { state.name = saved; loadStatement(); }
     else showReps();

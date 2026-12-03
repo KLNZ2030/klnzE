@@ -85,21 +85,33 @@
     .total small { color: var(--muted); font-size: 12px; font-weight: 700; }
     .total .in { color: var(--ok); } .total .out { color: var(--err); }
     .section-title { color: #fff; font-size: 15px; font-weight: 800; margin: 4px 2px 0; }
-    .op {
-      flex: none; display: flex; flex-direction: column; overflow: hidden;
-      background: rgba(255,255,255,.92); border-radius: 14px; box-shadow: var(--sh);
-    }
-    .op-row1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 14px 7px; border-bottom: 1px solid #E2E8F0; }
-    .op-date { font-size: 12px; font-weight: 400; color: var(--muted); direction: ltr; }
-    .op-type { font-size: 12px; font-weight: 800; padding: 3px 12px; border-radius: 999px; }
-    .op-type.in { color: var(--ok); background: var(--ok-soft); }
-    .op-type.out { color: var(--err); background: var(--err-soft); }
-    .op-row2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #E2E8F0; }
-    .op-stmt { font-size: 15px; font-weight: 700; line-height: 1.6; }
-    .op-amount { font-size: 16px; font-weight: 800; direction: ltr; white-space: nowrap; }
-    .op-amount.in { color: var(--ok); } .op-amount.out { color: var(--err); }
-    .op-row3 { padding: 7px 14px 9px; font-size: 12px; color: var(--muted); font-weight: 600; }
-    .op-row3 b { color: var(--navy); direction: ltr; display: inline-block; }
+    .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.28); }
+    .balance-card.zero .hero-stats { border-top-color: #E2E8F0; }
+    .hero-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .hero-stat + .hero-stat { border-inline-start: 1px solid rgba(255,255,255,.28); }
+    .balance-card.zero .hero-stat + .hero-stat { border-inline-start-color: #E2E8F0; }
+    .hero-stat small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; opacity: .85; }
+    .hero-stat small svg { width: 14px; height: 14px; }
+    .hero-stat b { font-size: 15px; font-weight: 800; direction: ltr; }
+    .chips { display: flex; gap: 8px; }
+    .fchip { flex: 1; padding: 9px 6px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .fchip.on { background: #fff; color: var(--navy); border-color: #fff; }
+    .day { display: flex; justify-content: space-between; align-items: center; margin: 8px 4px 0; color: #EAF2FF; font-size: 12px; font-weight: 800; }
+    .day em { font-style: normal; font-weight: 700; opacity: .8; direction: ltr; }
+    .txs { display: flex; flex-direction: column; background: rgba(255,255,255,.95); border-radius: 16px; box-shadow: var(--sh); overflow: hidden; }
+    .tx { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+    .tx + .tx { border-top: 1px solid #EEF2F7; }
+    .tx-ic { flex: none; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; }
+    .tx-ic svg { width: 20px; height: 20px; }
+    .tx-ic.in { background: #E7F7EE; color: var(--ok); }
+    .tx-ic.out { background: #FDECEC; color: var(--err); }
+    .tx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .tx-title { font-size: 15px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+    .tx-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .tx-sub b { direction: ltr; display: inline-block; color: var(--navy); }
+    .tx-amt { flex: none; text-align: end; font-size: 16px; font-weight: 800; direction: ltr; white-space: nowrap; }
+    .tx-amt.in { color: var(--ok); } .tx-amt.out { color: var(--err); }
+    .tx-amt small { font-size: 11px; font-weight: 700; margin-inline-start: 3px; opacity: .8; }
     .empty { color: #EAF2FF; text-align: center; font-size: 14px; line-height: 1.8; padding: 20px 10px; }
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 10px;
@@ -154,13 +166,13 @@
       <input id="repNameInput" class="name-input" type="text" placeholder="اسم المندوب" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button id="btnEnter" class="btn primary" type="button">دخول</button>
       <div id="repsStatus" class="status" role="status"></div>
-      <button id="btnAdminLogin" class="linkbtn" type="button">دخول الإدارة</button>
     </div>
   </section>
   <section id="viewLogin" class="view centered" hidden>
     <div class="card">
-      <h2>دخول الإدارة</h2>
-      <input id="admUser" class="fld" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="اسم المستخدم" value="mo7amed">
+      <h2>مرحباً mo7amed</h2>
+      <p>اكتب كلمة السر للدخول</p>
+      <input id="admUser" type="hidden" value="mo7amed">
       <input id="admPass" class="fld" type="password" autocomplete="current-password" placeholder="كلمة السر">
       <button id="btnLogin" class="btn primary" type="button">دخول</button>
       <button id="btnLoginBack" class="btn" type="button">رجوع</button>
@@ -181,6 +193,10 @@
       <small>الرصيد الحالي</small>
       <div id="balanceAmount" class="balance-amount">—</div>
       <div id="balanceLabel" class="balance-label"></div>
+      <div class="hero-stats">
+        <div class="hero-stat"><small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17M17 17H7V7"/></svg>إجمالي القبض</small><b id="totalIn">—</b></div>
+        <div class="hero-stat"><small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>إجمالي الصرف</small><b id="totalOut">—</b></div>
+      </div>
     </div>
     <div id="adminBlock" class="block" hidden>
       <div class="section-title">تسجيل عملية في حساب المندوب <span class="admin-badge">إدارة</span></div>
@@ -197,13 +213,13 @@
       </div>
     </div>
     <div class="section-title">العمليات</div>
+    <div class="chips" id="filterChips">
+      <button class="fchip on" data-f="all" type="button">الكل</button>
+      <button class="fchip" data-f="in" type="button">قبض</button>
+      <button class="fchip" data-f="out" type="button">صرف</button>
+    </div>
     <div id="opsList"></div>
     <div id="opsEmpty" class="empty" hidden>لا توجد عمليات مسجلة بعد في كشفك.</div>
-    <div class="section-title">الإجمالي</div>
-    <div class="totals">
-      <div class="total"><b class="in" id="totalIn">—</b><small>إجمالي القبض</small></div>
-      <div class="total"><b class="out" id="totalOut">—</b><small>إجمالي الصرف</small></div>
-    </div>
     <div id="photoBlock" class="block">
     <div class="section-title">إرفاق صورة فاتورة (اختياري)</div>
     <div class="card">
@@ -243,7 +259,7 @@
     photoLabel: $('photoLabel'), upload: $('btnUploadPhoto'), uploadStatus: $('uploadStatus'),
     refresh: $('btnRefresh'), status: $('status'),
     repList: $('repList'), adminReps: $('viewAdminReps'), adminRepsStatus: $('adminRepsStatus'),
-    adminLoginBtn: $('btnAdminLogin'), adminLogoutBtn: $('btnAdminLogout'),
+    adminLogoutBtn: $('btnAdminLogout'),
     login: $('viewLogin'), admUser: $('admUser'), admPass: $('admPass'),
     btnLogin: $('btnLogin'), btnLoginBack: $('btnLoginBack'), loginStatus: $('loginStatus'),
     adminBlock: $('adminBlock'), photoBlock: $('photoBlock'),
@@ -251,7 +267,7 @@
     admDate: $('admDate'), saveEntry: $('btnSaveEntry'), entryStatus: $('entryStatus')
   };
   var USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-  var state = { name: '', statement: null, photoFile: null, admin: '', entryType: 'in', reqId: '' };
+  var state = { name: '', statement: null, photoFile: null, admin: '', entryType: 'in', reqId: '', filter: 'all' };
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -322,12 +338,14 @@
     var name = (e.repNameInput.value || '').trim();
     if (!name) { setRepsStatus('اكتب اسمك أولاً', 'error'); return; }
     setRepsStatus('');
+    if (name.toLowerCase() === 'mo7amed') { e.repNameInput.value = ''; showLogin(''); return; }
     selectRep(name);
   }
   function showLogin(msg) {
     view('login');
     e.admPass.value = '';
     setLoginStatus(msg || '', msg ? 'error' : '');
+    setTimeout(function () { e.admPass.focus(); }, 100);
   }
   function doLogin() {
     var u = e.admUser.value.trim(), p = e.admPass.value;
@@ -440,6 +458,56 @@
       }
     });
   }
+  var IC_IN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17M17 17H7V7"/></svg>';
+  var IC_OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+  function dayLabel(d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return d || 'بدون تاريخ';
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var p = d.split('-'), x = new Date(+p[0], +p[1] - 1, +p[2]);
+    var diff = Math.round((t - x) / 86400000);
+    if (diff === 0) return 'اليوم';
+    if (diff === 1) return 'أمس';
+    try { return x.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+    catch (z) { return d; }
+  }
+  function renderOps() {
+    var s = state.statement || { rows: [] };
+    var all = (s.rows || []).slice().reverse();
+    var f = state.filter;
+    var rows = all.filter(function (r) {
+      var isIn = r.inAmount > 0 || r.outAmount === 0;
+      return f === 'all' || (f === 'in' ? isIn : !isIn);
+    });
+    e.opsList.innerHTML = '';
+    e.opsEmpty.textContent = all.length ? 'لا توجد عمليات من هذا النوع.' : 'لا توجد عمليات مسجلة بعد في كشفك.';
+    e.opsEmpty.hidden = rows.length > 0;
+    var groups = [], cur = null;
+    rows.forEach(function (r) {
+      if (!cur || cur.date !== (r.date || '')) { cur = { date: r.date || '', items: [], net: 0 }; groups.push(cur); }
+      cur.items.push(r);
+      cur.net += (Number(r.inAmount) || 0) - (Number(r.outAmount) || 0);
+    });
+    groups.forEach(function (g) {
+      var h = document.createElement('div');
+      h.className = 'day';
+      h.innerHTML = '<span>' + esc(dayLabel(g.date)) + '</span><em>' + (g.net > 0 ? '+' : g.net < 0 ? '−' : '') + fmt(Math.abs(g.net)) + '</em>';
+      e.opsList.appendChild(h);
+      var box = document.createElement('div');
+      box.className = 'txs';
+      g.items.forEach(function (r) {
+        var isIn = r.inAmount > 0 || r.outAmount === 0;
+        var d = document.createElement('div');
+        d.className = 'tx';
+        d.innerHTML =
+          '<div class="tx-ic ' + (isIn ? 'in' : 'out') + '">' + (isIn ? IC_IN : IC_OUT) + '</div>' +
+          '<div class="tx-main"><div class="tx-title">' + esc(r.statement || (isIn ? 'قبض' : 'صرف')) + '</div>' +
+          '<div class="tx-sub">' + (isIn ? 'قبض' : 'صرف') + ' · الرصيد <b>' + fmt(r.balance) + '</b></div></div>' +
+          '<div class="tx-amt ' + (isIn ? 'in' : 'out') + '">' + (isIn ? '+' : '−') + fmt(isIn ? r.inAmount : r.outAmount) + '<small>ر.س</small></div>';
+        box.appendChild(d);
+      });
+      e.opsList.appendChild(box);
+    });
+  }
   function renderStatement(s) {
     e.adminBlock.hidden = !state.admin;
     e.photoBlock.hidden = !!state.admin;
@@ -449,21 +517,8 @@
     e.balanceLabel.textContent = '';
     e.totalIn.textContent = fmt(s.totalIn) + ' ر.س';
     e.totalOut.textContent = fmt(s.totalOut) + ' ر.س';
-    e.opsList.innerHTML = '';
-    e.opsEmpty.hidden = !!(s.rows && s.rows.length);
+    renderOps();
     var rows = (s.rows || []).slice().reverse();
-    rows.forEach(function (r) {
-      var d = document.createElement('div');
-      d.className = 'op';
-      var isIn = r.inAmount > 0 || r.outAmount === 0;
-      d.innerHTML =
-        '<div class="op-row1"><span class="op-date">' + esc(r.date || '') + '</span>' +
-        '<span class="op-type ' + (isIn ? 'in' : 'out') + '">' + (isIn ? 'قبض' : 'صرف') + '</span></div>' +
-        '<div class="op-row2"><span class="op-stmt">' + esc(r.statement || '—') + '</span>' +
-        '<span class="op-amount ' + (isIn ? 'in' : 'out') + '">' + (isIn ? '+' : '−') + fmt(isIn ? r.inAmount : r.outAmount) + '</span></div>' +
-        '<div class="op-row3">الرصيد بعد العملية: <b>' + fmt(r.balance) + ' ر.س</b></div>';
-      e.opsList.appendChild(d);
-    });
     e.opSelect.innerHTML = '';
     if (!rows.length) {
       var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'لا توجد عمليات بعد';
@@ -553,7 +608,14 @@
       setUploadStatus('');
     };
     e.upload.onclick = uploadPhoto;
-    e.adminLoginBtn.onclick = function () { showLogin(''); };
+    var chips = document.querySelectorAll('#filterChips .fchip');
+    Array.prototype.forEach.call(chips, function (c) {
+      c.onclick = function () {
+        state.filter = c.getAttribute('data-f');
+        Array.prototype.forEach.call(chips, function (x) { x.className = 'fchip' + (x === c ? ' on' : ''); });
+        renderOps();
+      };
+    });
     e.adminLogoutBtn.onclick = adminLogout;
     e.btnLogin.onclick = doLogin;
     e.btnLoginBack.onclick = showReps;

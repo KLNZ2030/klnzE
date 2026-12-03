@@ -27,12 +27,12 @@
     [hidden] { display: none !important; }
     button, input, select { font-family: inherit; }
     html, body {
-      margin: 0; height: 100%; display: grid; place-items: center;
+      margin: 0; height: 100%; min-height: 100dvh; display: grid; place-items: center;
       overflow: hidden; touch-action: manipulation; overscroll-behavior: none;
       color: var(--text); font-family: var(--font); background: #0B2545;
     }
     .app {
-      width: min(100vw, 56.25dvh); height: min(100dvh, 177.78vw);
+      width: min(100vw, 560px); height: 100vh; height: 100dvh;
       margin-inline: auto; position: relative; display: flex; flex-direction: column;
       overflow: hidden;
       background:
@@ -140,6 +140,10 @@
     .admin-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 800; }
     .rep-btn small { margin-inline-start: auto; color: var(--err); font-size: 12px; font-weight: 700; }
     .block { flex: none; display: flex; flex-direction: column; gap: 12px; }
+    .iconbtn { flex: none; width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; }
+    .iconbtn svg { width: 18px; height: 18px; }
+    .iconbtn:active { transform: scale(.92); }
+    .iconbtn.spinning svg { animation: spin .8s linear infinite; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
     .row { display: flex; gap: 10px; }
     .row .btn { flex: 1; }
@@ -156,6 +160,9 @@
            src="https://lh3.googleusercontent.com/d/1a1qcuT4NY3XmZOZpENGWoowTFPTqkg8Q=s160"
            onerror="this.onerror=null;this.src='https://drive.google.com/thumbnail?id=1a1qcuT4NY3XmZOZpENGWoowTFPTqkg8Q&amp;sz=w160'">
       <h1>كشف حساب العهدة</h1>
+      <button id="btnRefreshTop" class="iconbtn" type="button" aria-label="تحديث" title="تحديث" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
     </div>
     <button id="btnChangeRep" class="chip" type="button" hidden></button>
   </header>
@@ -257,7 +264,7 @@
     opsList: $('opsList'), opsEmpty: $('opsEmpty'),
     opSelect: $('opSelect'), photo: $('photoInput'), choosePhoto: $('btnChoosePhoto'),
     photoLabel: $('photoLabel'), upload: $('btnUploadPhoto'), uploadStatus: $('uploadStatus'),
-    refresh: $('btnRefresh'), status: $('status'),
+    refresh: $('btnRefresh'), refreshTop: $('btnRefreshTop'), status: $('status'),
     repList: $('repList'), adminReps: $('viewAdminReps'), adminRepsStatus: $('adminRepsStatus'),
     adminLogoutBtn: $('btnAdminLogout'),
     login: $('viewLogin'), admUser: $('admUser'), admPass: $('admPass'),
@@ -267,7 +274,7 @@
     admDate: $('admDate'), saveEntry: $('btnSaveEntry'), entryStatus: $('entryStatus')
   };
   var USER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
-  var state = { name: '', statement: null, photoFile: null, admin: '', entryType: 'in', reqId: '', filter: 'all' };
+  var state = { view: '', name: '', statement: null, photoFile: null, admin: '', entryType: 'in', reqId: '', filter: 'all' };
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -323,6 +330,8 @@
     e.login.hidden = v !== 'login';
     e.adminReps.hidden = v !== 'adminReps';
     e.stmt.hidden = v !== 'statement';
+    e.refreshTop.hidden = !(v === 'statement' || v === 'adminReps');
+    state.view = v;
     e.changeRep.hidden = v !== 'statement';
   }
   function storeRep(n) { try { localStorage.setItem(REP_KEY, n); } catch (x) {} }
@@ -429,7 +438,7 @@
     if (!state.admin) storeRep(name);
     loadStatement();
   }
-  function loadStatement() {
+  function loadStatement(keepForm) {
     view('statement');
     e.changeRep.innerHTML = USER_ICON + '<span></span>';
     e.changeRep.lastChild.textContent = state.name;
@@ -437,7 +446,7 @@
     e.opsList.innerHTML = '<div class="loading"><div class="spin"></div></div>';
     e.opsEmpty.hidden = true;
     var isAdmin = !!state.admin;
-    if (isAdmin) { state.reqId = ''; setEntryStatus(''); e.admDate.value = todayStr(); setEntryType('in'); }
+    if (isAdmin && !keepForm) { state.reqId = ''; setEntryStatus(''); e.admDate.value = todayStr(); setEntryType('in'); }
     var req = isAdmin ? adminRun('adminGetStatement', state.name) : run('getStatement', state.name);
     req.then(function (s) {
       state.statement = s;
@@ -597,7 +606,13 @@
     e.repNameInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enterByName(); } });
     e.changeRep.onclick = changeRep;
     e.changeRep2.onclick = changeRep;
-    e.refresh.onclick = function () { if (state.name) loadStatement(); };
+    e.refresh.onclick = function () { if (state.name) loadStatement(true); };
+    e.refreshTop.onclick = function () {
+      e.refreshTop.classList.add('spinning');
+      setTimeout(function () { e.refreshTop.classList.remove('spinning'); }, 900);
+      if (state.view === 'statement' && state.name) loadStatement(true);
+      else if (state.view === 'adminReps' && state.admin) showAdminReps();
+    };
     e.choosePhoto.onclick = function () { e.photo.click(); };
     e.photo.onchange = function () {
       var f = e.photo.files && e.photo.files[0];
